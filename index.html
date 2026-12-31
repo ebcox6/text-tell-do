@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hello, 2027: Text, Tell, Do</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#001e62;color:#fff;font:18px/1.45 Nunito,Calibri,system-ui,sans-serif;overflow-x:hidden}
+header{background:#fff;color:#001e62;border-bottom:6px solid #ef7225;padding:14px 18px;text-align:center;font-weight:800}
+main{max-width:460px;margin:auto;padding:22px 18px 40px}
+.year{color:#ef7225;font-weight:800;letter-spacing:.12em;margin:0}
+h1{font-family:"Josefin Sans",Nunito,Calibri,system-ui,sans-serif;font-size:1.8rem;line-height:1.2;margin:.3em 0 .5em;outline:none}
+button,a.sms{font:inherit;cursor:pointer;border-radius:12px}
+button:focus-visible,a:focus-visible{outline:3px solid #006cff;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+.choice{display:block;width:100%;text-align:left;border:0;padding:20px;margin:14px 0;color:#001e62;font-weight:800}
+.choice span{display:block;font-size:2.2rem}
+.a{background:#ef7225}.b{background:#fff}
+.card{background:#fff;color:#000;border-radius:16px;padding:18px;margin:14px 0;border-left:8px solid var(--c)}
+.card.done{background:#d9d9d9}
+.label{font-weight:800;font-size:.85rem;letter-spacing:.1em;color:#001e62}
+.card p{margin:.4em 0 .9em;font-size:1.1rem}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button,.row a{border:2px solid #001e62;background:transparent;color:#001e62;padding:9px 13px;font-size:.95rem;font-weight:700;text-decoration:none}
+.row .check{background:#001e62;color:#fff}
+.finish{background:#ef7225;color:#001e62;border-radius:16px;padding:20px;text-align:center;font-weight:600}
+.finish h2{margin:0 0 .3em}
+.link{background:none;border:0;color:#fff;text-decoration:underline;padding:12px 0}
+.bit{position:fixed;top:-20px;width:10px;height:16px;pointer-events:none;animation:fall 3s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.bit{display:none}}
+</style>
+</head>
+<body>
+<header>Brought to you by i-Tech Support</header>
+<main id="app"></main>
+<script>
+// One opening question is chosen at random on each scan.
+const QUESTIONS = [
+  {q:"It is 11:59 PM on New Year's Eve. Where are you?",
+   a:["🎉","Front and center, confetti in hand"], b:["🛋️","On the couch, asleep by 10"]},
+  {q:"2027 just handed you a remote. Which button do you press?",
+   a:["⏩","Fast forward: let's go!"], b:["⏸️","Pause: I am still on break"]},
+  {q:"Your 2027 resolution is...",
+   a:["💪","Already in progress"], b:["😅","Already broken"]}
+];
+// Edit the tasks here. Each list can hold as many as you like.
+const TEAMS = {
+  a: {
+    name:"Team Confetti", icon:"🎉", color:"#ef7225",
+    text:[
+      "Text a colleague a motivational quote.",
+      "Text a group of colleagues an inspiration for the new year.",
+      "Text a colleague the song that should kick off 2027.",
+      "Text a colleague a thank-you for something they did in 2026."
+    ],
+    tell:[
+      "Tell someone what you are most looking forward to in 2027.",
+      "Tell someone your favorite part of the holiday break.",
+      "Tell someone which session you are most excited about today.",
+      "Tell someone about a 2026 win you are proud of."
+    ],
+    act:[
+      "Give someone a high five.",
+      "Give someone a fist bump.",
+      "Start a 5-second round of applause for someone nearby.",
+      "Strike a victory pose with a partner."
+    ]
+  },
+  b: {
+    name:"Team Cozy", icon:"🛋️", color:"#006cff",
+    text:[
+      "Text a colleague an emoji that describes how you are feeling.",
+      "Text a colleague your one word for 2027.",
+      "Text a colleague three emojis that sum up your holiday break.",
+      "Text a colleague: \"Glad we work together.\""
+    ],
+    tell:[
+      "Tell someone your favorite holiday side dish.",
+      "Tell someone the best thing you watched, read or ate over the break.",
+      "Tell someone your favorite way to recharge.",
+      "Tell someone one small habit you want to keep in 2027."
+    ],
+    act:[
+      "Give someone a distance fist bump.",
+      "Give someone an elbow five.",
+      "Give someone an air high five from across the room.",
+      "Give someone your best slow, approving nod."
+    ]
+  }
+};
+const TYPES = [["text","📱 TEXT"],["tell","💬 TELL"],["act","🙌 DO"]];
+const app = document.getElementById("app");
+let team, picks, done, qi = rand(QUESTIONS.length);
+
+function rand(n){ return Math.floor(Math.random() * n); }
+function el(tag, props, ...kids){
+  const n = Object.assign(document.createElement(tag), props || {});
+  n.append(...kids);
+  return n;
+}
+function heading(t){ return el("h1", {textContent:t, tabIndex:-1}); }
+function year(){ return el("p", {className:"year", textContent:"HELLO, 2027"}); }
+
+function start(){
+  const q = QUESTIONS[qi];
+  app.replaceChildren(year(), heading(q.q),
+    ...["a","b"].map(k => el("button", {className:"choice " + k, onclick:() => choose(k)},
+      el("span", {textContent:q[k][0]}), q[k][1])),
+    el("p", {textContent:"Pick one to get three quick tasks: text, tell, do."}));
+}
+function choose(k){
+  team = TEAMS[k]; picks = {}; done = {};
+  TYPES.forEach(([t]) => picks[t] = rand(team[t].length));
+  render();
+  app.querySelector("h1").focus();
+  scrollTo(0,0);
+}
+function render(focusId){
+  const count = TYPES.filter(([t]) => done[t]).length;
+  const status = el("div");
+  status.setAttribute("role","status");
+  if(count === 3) status.append(el("div", {className:"finish"},
+    el("h2", {textContent:"You are 2027 ready! 🎆"}),
+    "Three for three. Now ask someone nearby which team they landed on."));
+  else status.textContent = count + " of 3 complete";
+  const cards = TYPES.map(([t,label]) => {
+    const row = el("div", {className:"row"},
+      el("button", {id:"check-" + t, className:"check", textContent:done[t] ? "✓ Done (undo)" : "Mark done",
+        onclick:() => { done[t] = !done[t]; render("check-" + t); if(TYPES.every(([x]) => done[x])) party(); }}));
+    if(!done[t]){
+      row.append(el("button", {id:"swap-" + t, textContent:"Swap task", onclick:() => {
+        picks[t] = (picks[t] + 1) % team[t].length; render("swap-" + t);
+      }}));
+      if(t === "text") row.append(el("a", {className:"sms", href:"sms:", textContent:"Open messages"}));
+    }
+    const c = el("section", {className:"card" + (done[t] ? " done" : "")},
+      el("div", {className:"label", textContent:label}),
+      el("p", {textContent:team[t][picks[t]]}), row);
+    c.style.setProperty("--c", team.color);
+    return c;
+  });
+  app.replaceChildren(year(), heading(team.icon + " Welcome to " + team.name), ...cards, status,
+    el("button", {className:"link", textContent:"Play again", onclick:() => {
+      qi = (qi + 1) % QUESTIONS.length; start(); scrollTo(0,0);
+    }}));
+  if(focusId) document.getElementById(focusId).focus();
+}
+function party(){
+  const colors = ["#ef7225","#006cff","#ffffff","#d9d9d9"];
+  for(let i=0;i<50;i++){
+    const b = el("i", {className:"bit"});
+    b.style.left = rand(100) + "vw";
+    b.style.background = colors[i % 4];
+    b.style.animationDelay = Math.random() + "s";
+    document.body.append(b);
+    setTimeout(() => b.remove(), 4500);
+  }
+}
+start();
+</script>
+</body>
+</html>
